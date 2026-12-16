@@ -1,19 +1,19 @@
 platform: Android
 buildPlatform:
-displayName: LambdaTest App Automate - Espresso
-description: "Run your Espresso tests on LambdaTest App Automate"
+displayName: TestMu AI App Automation - Espresso
+description: "Run your Espresso tests on TestMu AI (formerly LambdaTest) real devices"
 inputs:
 - key: "AC_LT_USERNAME"
   defaultValue: "$AC_LT_USERNAME"
   isRequired: true
-  title: "LambdaTest username"
-  description: "Username of the LambdaTest account."
+  title: "TestMu AI username"
+  description: "Username of the TestMu AI account."
   helpText:
 - key: "AC_LT_ACCESS_KEY"
   defaultValue: "$AC_LT_ACCESS_KEY"
   isRequired: true
-  title: "LambdaTest access key"
-  description: "Access key for the LambdaTest account."
+  title: "TestMu AI access key"
+  description: "Access key for the TestMu AI account."
   helpText:
 - key: "AC_LT_APK_PATH"
   defaultValue: "$AC_APK_PATH"
@@ -42,18 +42,18 @@ inputs:
   editorType: textarea
   isRequired: false
   title: Build Payload
-  description: "`AC_LT_APP_URL` and `AC_LT_TEST_URL` will be auto generated. Please check [documentation](https://www.lambdatest.com/support/docs/getting-started-with-espresso-testing) for more details about the payload."
+  description: "`AC_LT_APP_URL` and `AC_LT_TEST_URL` will be auto generated. Please check [documentation](https://www.testmuai.com/support/docs/getting-started-with-espresso-testing/) for more details about the payload."
 - key: "AC_LT_TIMEOUT"
   defaultValue: "600"
   isRequired: true
   title: "Timeout"
-  description: "LambdaTest plan timeout in seconds."
+  description: "TestMu AI plan timeout in seconds."
   helpText:
 outputs:
 - key: "AC_LT_TEST_RESULT_PATH"
   defaultValue: "AC_LT_TEST_RESULT_PATH"
-  title: "LambdaTest Test Result Path"
-  description: "Path to save test results from LambdaTest. It should be a writable directory, by default under `AC_OUTPUT_DIR`."
+  title: "TestMu AI Test Result Path"
+  description: "Path to save test results from TestMu AI. It should be a writable directory, by default under `AC_OUTPUT_DIR`."
   helpText:
 processFilename: ruby
 processArguments: '%AC_STEP_TEMP%/main.rb'
