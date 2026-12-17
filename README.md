@@ -18,3 +18,12 @@ Run your Espresso tests on LambdaTest App Automate
 ## Outputs
 
 - `AC_LT_TEST_RESULT_PATH`: Path to save test results from LambdaTest. It should be a writable directory, by default under `AC_OUTPUT_DIR`."
+## Running tests
+
+Requires the [RSpec](https://rspec.info) gem and the Ruby standard library (Coverage). No Gemfile or Bundler needed.
+
+```bash
+ruby test/test_main.rb
+```
+
+A coverage report is printed at the end of each run. The tests never call the LambdaTest API: `Net::HTTP.start` is stubbed in-process, and files are only written inside temporary directories.

@@ -4,7 +4,11 @@ require 'English'
 require 'net/http'
 require 'json'
 require 'fileutils'
-require 'colored'
+begin
+  require 'colored'
+rescue LoadError
+  # Optional in bare test environments; the step's runtime provides it.
+end
 
 LT_MANUAL_DOMAIN           = 'https://manual-api.lambdatest.com'
 LT_MOBILE_DOMAIN           = 'https://mobile-api.lambdatest.com'
@@ -64,6 +68,8 @@ def build(payload, app_url, test_suite_url, username, access_key)
   payload[:testSuite] = test_suite_url
   json_string = payload.to_json
   build_result = post(json_string, APP_AUTOMATE_BUILD_ENDPOINT, username, access_key)
+  raise "Unexpected build response from #{APP_AUTOMATE_BUILD_ENDPOINT}: missing 'status' list: #{build_result}" unless build_result[:status].is_a?(Array)
+  raise "Unexpected build response from #{APP_AUTOMATE_BUILD_ENDPOINT}: missing 'buildId' or 'message' list: #{build_result}" unless build_result[:buildId].is_a?(Array) && build_result[:message].is_a?(Array)
   successful_builds = []
   build_result[:status].each_with_index do |status, index|
     build_id = build_result[:buildId][index]
@@ -116,6 +122,7 @@ def check_status(build_id, device_name, test_timeout, username, access_key)
     abort_with0("Failed to fetch test results for build #{build_id}.\nHTTP #{res.code} - #{res.message}")
   end
   response = JSON.parse(res.body, symbolize_names: true)
+  raise "Unexpected build status response for build #{build_id}: missing 'data': #{response}" unless response[:data].is_a?(Hash)
   status = response[:data][:status_ind]
   if status != 'queued' && status != 'running' && status != ''
     puts ('Execution finished for build ID: ' + build_id).green
@@ -134,6 +141,7 @@ end
 
 def check_status_for_all_builds(build_result, test_timeout, username, access_key)
     threads = []
+    raise "Unexpected build result: missing 'buildId' list: #{build_result}" unless build_result[:buildId].is_a?(Array)
     build_result[:buildId].each_with_index do |build_id, index|
         status = build_result[:status][index]
         next if status != 'Success' || build_id.to_s.strip == ''
@@ -145,27 +153,29 @@ def check_status_for_all_builds(build_result, test_timeout, username, access_key
     threads.each(&:join)
 end
 
-apk_path = env_has_key('AC_APK_PATH')
-test_apk_app = env_has_key('AC_TEST_APK_PATH')
+if __FILE__ == $PROGRAM_NAME
+  apk_path = env_has_key('AC_APK_PATH')
+  test_apk_app = env_has_key('AC_TEST_APK_PATH')
 
-username = env_has_key('AC_LT_USERNAME')
-access_key = env_has_key('AC_LT_ACCESS_KEY')
-test_timeout = env_has_key('AC_LT_TIMEOUT').to_i
-payload = JSON.parse(env_has_key('AC_LT_PAYLOAD'))
+  username = env_has_key('AC_LT_USERNAME')
+  access_key = env_has_key('AC_LT_ACCESS_KEY')
+  test_timeout = env_has_key('AC_LT_TIMEOUT').to_i
+  payload = JSON.parse(env_has_key('AC_LT_PAYLOAD'))
 
-$build_result = {}
+  $build_result = {}
 
-puts "Uploading APK #{apk_path}".yellow
-STDOUT.flush
-app_url = upload(apk_path, APK_UPLOAD_ENDPOINT, username, access_key)[:app_id]
-puts "App uploaded #{app_url}".green
-puts "Uploading Test APK #{test_apk_app}".yellow
-STDOUT.flush
-test_suite_url = upload(test_apk_app, APK_UPLOAD_ENDPOINT, username, access_key)[:app_id]
-puts "Test uploaded #{test_suite_url}".green
-puts 'Starting a build'.yellow
-STDOUT.flush
-successful_builds, $build_result = build(payload, app_url, test_suite_url, username, access_key)
-$build_result[:device] = payload["device"]
-puts "Build started with ID: #{successful_builds}".green
-check_status_for_all_builds($build_result, test_timeout, username, access_key)
+  puts "Uploading APK #{apk_path}".yellow
+  STDOUT.flush
+  app_url = upload(apk_path, APK_UPLOAD_ENDPOINT, username, access_key)[:app_id]
+  puts "App uploaded #{app_url}".green
+  puts "Uploading Test APK #{test_apk_app}".yellow
+  STDOUT.flush
+  test_suite_url = upload(test_apk_app, APK_UPLOAD_ENDPOINT, username, access_key)[:app_id]
+  puts "Test uploaded #{test_suite_url}".green
+  puts 'Starting a build'.yellow
+  STDOUT.flush
+  successful_builds, $build_result = build(payload, app_url, test_suite_url, username, access_key)
+  $build_result[:device] = payload["device"]
+  puts "Build started with ID: #{successful_builds}".green
+  check_status_for_all_builds($build_result, test_timeout, username, access_key)
+end
